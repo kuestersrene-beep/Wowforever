@@ -186,6 +186,8 @@ STRUKTUR = [
     ]},
     {"name": "🔊 SPRACHKANÄLE", "sicht": "gast", "kanaele": [
         {"name": "🍺 Taverne", "typ": "voice", "sicht": "alle"},
+        {"name": "🍺 Taverne 2", "typ": "voice"},
+        {"name": "🍺 Taverne 3", "typ": "voice"},
         {"name": "🗡️ Dungeon 1", "typ": "voice", "limit": 5},
         {"name": "🗡️ Dungeon 2", "typ": "voice", "limit": 5},
         {"name": "💤 AFK", "typ": "voice", "afk": True},
