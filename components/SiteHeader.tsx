@@ -31,7 +31,15 @@ export default async function SiteHeader({ dict }: { dict: Dictionary }) {
           { href: "/termine", label: t.events },
           { href: "/charaktere", label: t.roster },
           { href: "/uebersicht", label: t.professions },
-          ...(goldRadar ? [{ href: "/gold-radar", label: t.goldRadar }] : []),
+          ...(goldRadar
+            ? [
+                {
+                  href: "https://www.curseforge.com/wow/addons/blackwater-terminal",
+                  label: t.goldRadar,
+                  external: true,
+                },
+              ]
+            : []),
           { href: "/guides", label: t.guides },
         ]
       : []),

@@ -271,12 +271,14 @@ async function MemberHome({
                 <h2 className="heading-ornate mt-1 text-2xl font-bold">{t.terminalTitle}</h2>
                 <p className="mt-1 text-muted">{t.terminalText}</p>
               </div>
-              <Link
-                href="/gold-radar"
+              <a
+                href="https://www.curseforge.com/wow/addons/blackwater-terminal"
+                target="_blank"
+                rel="noopener"
                 className="rounded-lg bg-amber-soft px-5 py-3 font-semibold text-ink transition hover:brightness-110"
               >
                 {t.terminalButton}
-              </Link>
+              </a>
             </section>
           )}
 
