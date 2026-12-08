@@ -45,6 +45,9 @@ RELEASE_DATUM=2026-11-05
 # "ID kopieren" - braucht den Entwicklermodus unter Discord-Einstellungen -> Erweitert).
 # Ohne diese Angabe wird standardmäßig in 🌐│gilden-app gepostet.
 FRAKTION_KANAL_ID=1563978707381653504
+# Optional: Zielkanal für Kurzabstimmungen per Discord-Button. Ohne diese Angabe
+# standardmäßig ebenfalls in 🌐│gilden-app.
+KURZABSTIMMUNG_KANAL_ID=1563978707381653504
 EOF
 docker compose up -d --build discord-bot
 docker compose logs -f discord-bot
@@ -131,6 +134,20 @@ eine Liste dieser Personen (Name, Discord-Erwähnung, ID), die bei jeder Änderu
 statt neu gepostet wird – Offiziere, die die Person kennen, können sie dann persönlich
 einladen (z. B. per privater Nachricht außerhalb Discords). Wo diese Nachricht steht, steht in
 `site_settings` (`invite_discord_channel_id`/`invite_discord_message_id`).
+
+## Kurzabstimmungen auch per Discord (`kurzabstimmung.py`)
+
+Läuft alle 30 Sekunden (teilt sich die Datenbank-Verbindung mit `raid.py`). Jede aktive
+Kurzabstimmung der Website (Admin-Dashboard → Kurzabstimmungen, z. B. "Wann raiden wir diese
+Woche?") bekommt eine eigene, sich selbst aktualisierende Nachricht mit einem Button je
+Antwortoption, standardmäßig in `🌐│gilden-app` oder im Kanal aus `KURZABSTIMMUNG_KANAL_ID`. Ein
+Klick zählt als dieselbe Stimme wie auf der Website (`quick_poll_votes`) – das Ergebnis ist
+überall gleich. Es können mehrere Abstimmungen gleichzeitig laufen, jede mit eigener Nachricht.
+
+Abstimmen per Button kann nur, wer schon mindestens einmal die Umfrage auf der Website ausgefüllt
+hat (der Bot muss die zugehörige Website-ID kennen) – alle anderen bekommt eine kurze, nur für sie
+sichtbare Nachricht mit dem Hinweis, das einmal nachzuholen. Wo die Nachricht zu einer Abstimmung
+steht, steht in `quick_polls` (`discord_channel_id`/`discord_message_id`).
 
 ## Protokoll (`modlog.py`)
 

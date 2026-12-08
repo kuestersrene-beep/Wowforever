@@ -812,6 +812,13 @@ create trigger set_updated_at_quick_poll_votes
   for each row
   execute function public.set_updated_at();
 
+-- Vom Discord-Bot gepflegt (discord-setup/kurzabstimmung.py): wo die
+-- Kurzabstimmung als Nachricht mit Abstimm-Buttons im Discord steht -
+-- bearbeitet dieselbe Nachricht bei jeder Änderung statt neue zu posten,
+-- genau wie bei den Raidterminen (events.discord_channel_id/-message_id).
+alter table public.quick_polls add column if not exists discord_channel_id text;
+alter table public.quick_polls add column if not exists discord_message_id text;
+
 -- ============================================================
 -- Discord-Ränge der Mitglieder (discord-setup/rollensync.py). Der Bot
 -- schreibt regelmäßig, welche Rang-Rollen (Gildenmeister, Offizier, ...)

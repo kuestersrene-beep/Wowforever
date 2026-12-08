@@ -12,6 +12,7 @@
   (siehe einladung.py).
 - Kopfgeld-Brett: Steckbriefe auf Spieler der Gegenfraktion, Kill per Screenshot melden (siehe kopfgeld.py).
 - Gold-Neuigkeiten des Blackwater Terminals, die der Betreiber für Discord freigegeben hat (siehe goldnews.py).
+- Kurzabstimmungen der Website auch per Discord-Buttons abstimmbar (siehe kurzabstimmung.py).
 
 Läuft dauerhaft (siehe docker-compose.yml). DISCORD_TOKEN und optional GUILD_ID kommen aus .env.
 Im Developer Portal muss der "Message Content Intent" an sein (für das Protokoll).
@@ -34,6 +35,7 @@ import einladung
 import fraktion
 import goldnews
 import kopfgeld
+import kurzabstimmung
 import modlog
 import raid
 import rollensync
@@ -96,6 +98,7 @@ class GildenBot(discord.Client):
         willkommen.einrichten(self)
         einladung.einrichten(self)
         kopfgeld.einrichten(self)
+        kurzabstimmung.einrichten(self)
 
     async def on_ready(self):
         gid = os.environ.get("GUILD_ID")
@@ -114,6 +117,7 @@ class GildenBot(discord.Client):
         await einladung.starten(self)
         await goldnews.starten(self)
         await kopfgeld.starten(self)
+        await kurzabstimmung.starten(self)
 
 
 bot = GildenBot(intents=intents)
