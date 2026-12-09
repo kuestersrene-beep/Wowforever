@@ -192,6 +192,69 @@ export async function saveSignup(formData: FormData) {
   revalidateEvents();
 }
 
+// ---------- Admin: Charaktere für Raidplanung direkt eintragen ----------
+
+// Admins tragen damit einen beliebigen Charakter (nicht nur den eigenen)
+// in einen Termin ein - für die Kaderplanung, ohne dass die Person sich
+// vorher selbst anmelden muss.
+export async function adminSaveSignup(formData: FormData) {
+  await requireAdmin();
+
+  const eventId = String(formData.get("event_id") ?? "");
+  const characterId = String(formData.get("character_id") ?? "");
+  const status = String(formData.get("status") ?? "") as SignupStatus;
+  const comment = String(formData.get("comment") ?? "").trim().slice(0, 200) || null;
+
+  if (!eventId || !characterId || !SIGNUP_STATUSES.includes(status)) {
+    throw new Error("Bitte Charakter und Status wählen.");
+  }
+
+  const adminSupabase = createAdminClient();
+  const { data: character } = await adminSupabase
+    .from("characters")
+    .select("user_id, discord_id")
+    .eq("id", characterId)
+    .maybeSingle<{ user_id: string; discord_id: string }>();
+
+  if (!character) {
+    throw new Error("Charakter nicht gefunden.");
+  }
+
+  const { error } = await adminSupabase.from("event_signups").upsert({
+    event_id: eventId,
+    user_id: character.user_id,
+    character_id: characterId,
+    status,
+    comment,
+  });
+
+  if (error) {
+    throw new Error(`Speichern fehlgeschlagen: ${error.message}`);
+  }
+
+  await removeDiscordOnlySignup(eventId, character.discord_id);
+  revalidateEvents();
+}
+
+export async function adminRemoveSignup(eventId: string, userId: string) {
+  await requireAdmin();
+
+  const adminSupabase = createAdminClient();
+  const { error } = await adminSupabase
+    .from("event_signups")
+    .delete()
+    .eq("event_id", eventId)
+    .eq("user_id", userId);
+
+  if (error) {
+    throw new Error(`Löschen fehlgeschlagen: ${error.message}`);
+  }
+
+  await adminSupabase.from("event_roster").delete().eq("event_id", eventId).eq("user_id", userId);
+
+  revalidateEvents();
+}
+
 async function removeDiscordOnlySignup(eventId: string, discordId: string | null) {
   if (!discordId) return;
   await createAdminClient()

@@ -302,6 +302,13 @@ export const de: Dictionary = {
       deleteEventConfirm: "Diesen Termin inkl. aller Anmeldungen wirklich löschen?",
       deleteSeries: "Ganze Serie löschen",
       deleteSeriesConfirm: "Alle kommenden Termine dieser Serie inkl. Anmeldungen löschen?",
+      assignTitle: "Charakter eintragen",
+      assignHint: "Für die Kaderplanung: trägt eine beliebige Person mit ihrem Charakter ein, auch ohne dass sie sich selbst angemeldet hat.",
+      assignCharacterLabel: "Charakter",
+      assignSave: "Eintragen",
+      assignSaving: "Trägt ein...",
+      removeSignup: "Entfernen",
+      removeSignupConfirm: "Diese Anmeldung wirklich entfernen?",
     },
   },
   quickPoll: {

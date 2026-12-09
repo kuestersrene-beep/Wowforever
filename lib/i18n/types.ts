@@ -295,6 +295,13 @@ export interface Dictionary {
       deleteEventConfirm: string;
       deleteSeries: string;
       deleteSeriesConfirm: string;
+      assignTitle: string;
+      assignHint: string;
+      assignCharacterLabel: string;
+      assignSave: string;
+      assignSaving: string;
+      removeSignup: string;
+      removeSignupConfirm: string;
     };
   };
   quickPoll: {

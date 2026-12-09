@@ -301,6 +301,13 @@ export const en: Dictionary = {
       deleteEventConfirm: "Really delete this event including all sign-ups?",
       deleteSeries: "Delete whole series",
       deleteSeriesConfirm: "Delete all upcoming events of this series including sign-ups?",
+      assignTitle: "Add character",
+      assignHint: "For raid planning: signs up any person with their character, even if they haven't signed up themselves.",
+      assignCharacterLabel: "Character",
+      assignSave: "Add",
+      assignSaving: "Adding...",
+      removeSignup: "Remove",
+      removeSignupConfirm: "Really remove this sign-up?",
     },
   },
   quickPoll: {
