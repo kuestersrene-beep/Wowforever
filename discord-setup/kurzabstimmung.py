@@ -11,9 +11,14 @@ UND die Umfrage ausgefüllt haben (responses-Tabelle), können per Button abstim
 höflich auf die Website verwiesen. Der Bot kennt sonst ihre Website-Nutzer-ID nicht (dieselbe
 Einschränkung wie bei Direktnachrichten, siehe einladung.py).
 
+Zielkanal pro Abstimmung: was Admins im Website-Dashboard auswählen (quick_polls.target_channel_id,
+Auswahl aus discord_channels - diese Liste hält dieser Bot selbst aktuell), sonst
+KURZABSTIMMUNG_KANAL_ID aus .env, sonst 🌐│gilden-app. Ändert sich der Zielkanal nachträglich,
+zieht die Nachricht um (alte wird gelöscht, neue im neuen Kanal gepostet).
+
 Nutzt dieselbe Datenbank-Verbindung wie raid.py (SUPABASE_* in .env), daher muss raid.einrichten()
 vor kurzabstimmung.einrichten() und raid.starten() vor kurzabstimmung.starten() laufen (siehe
-bot.py). Zielkanal: KURZABSTIMMUNG_KANAL_ID aus .env, sonst 🌐│gilden-app.
+bot.py).
 """
 import hashlib
 import json
@@ -37,13 +42,27 @@ KANAL_ID = ""
 signaturen: dict[str, str] = {}
 
 
-def kanal():
-    if KANAL_ID:
-        gefunden = bot.get_channel(int(KANAL_ID))
-        if gefunden:
-            return gefunden
-        log.warning("KURZABSTIMMUNG_KANAL_ID %s nicht gefunden – weiche auf %s aus", KANAL_ID, GILDEN_APP_KANAL)
+def kanal(ziel_id=None):
+    for kid in (ziel_id, KANAL_ID):
+        if kid:
+            gefunden = bot.get_channel(int(kid))
+            if gefunden:
+                return gefunden
+            log.warning("Kanal-ID %s nicht gefunden", kid)
     return discord.utils.get(bot.guild.text_channels, name=GILDEN_APP_KANAL) if bot.guild else None
+
+
+async def kanaele_speichern():
+    """Hält discord_channels aktuell, damit das Admin-Dashboard einen Kanal per Name statt
+    per roher ID auswählen lässt."""
+    if not bot.guild:
+        return
+    zeilen = [{"id": str(c.id), "name": c.name, "position": c.position} for c in bot.guild.text_channels]
+    if not zeilen:
+        return
+    await raid.db.einfuegen("discord_channels", zeilen, konflikt="id")
+    ids = ",".join(f'"{z["id"]}"' for z in zeilen)
+    await raid.db.loeschen("discord_channels", id=f"not.in.({ids})")
 
 
 def balken(anteil, breite=12):
@@ -97,20 +116,31 @@ async def nachricht_aktualisieren(poll, erzwingen=False):
     embed = poll_embed(poll, optionen, stimmen)
     ansicht = knopf_ansicht(poll["id"], optionen)
 
-    if poll.get("discord_channel_id") and poll.get("discord_message_id"):
-        alter_kanal = bot.get_channel(int(poll["discord_channel_id"]))
-        if alter_kanal:
-            try:
-                await alter_kanal.get_partial_message(int(poll["discord_message_id"])).edit(embed=embed, view=ansicht)
-                signaturen[poll["id"]] = sig
-                return
-            except discord.NotFound:
-                log.info("Kurzabstimmungs-Nachricht fehlt – poste neu")
-
-    ziel = kanal()
+    ziel = kanal(poll.get("target_channel_id"))
     if not ziel:
         log.warning("Kanal für Kurzabstimmung nicht gefunden")
         return
+
+    if poll.get("discord_channel_id") and poll.get("discord_message_id"):
+        if str(ziel.id) == poll["discord_channel_id"]:
+            alter_kanal = bot.get_channel(int(poll["discord_channel_id"]))
+            if alter_kanal:
+                try:
+                    await alter_kanal.get_partial_message(int(poll["discord_message_id"])).edit(
+                        embed=embed, view=ansicht)
+                    signaturen[poll["id"]] = sig
+                    return
+                except discord.NotFound:
+                    log.info("Kurzabstimmungs-Nachricht fehlt – poste neu")
+        else:
+            # Zielkanal wurde im Dashboard geändert - alte Nachricht entfernen, neu posten.
+            alter_kanal = bot.get_channel(int(poll["discord_channel_id"]))
+            if alter_kanal:
+                try:
+                    await alter_kanal.get_partial_message(int(poll["discord_message_id"])).delete()
+                except (discord.NotFound, discord.Forbidden):
+                    pass
+
     nachricht = await ziel.send(embed=embed, view=ansicht)
     await raid.db.aendern(
         "quick_polls", {"discord_channel_id": str(ziel.id), "discord_message_id": str(nachricht.id)},
@@ -120,6 +150,10 @@ async def nachricht_aktualisieren(poll, erzwingen=False):
 
 @tasks.loop(seconds=INTERVALL_SEKUNDEN)
 async def abgleichen():
+    try:
+        await kanaele_speichern()
+    except Exception:
+        log.exception("Kanalliste speichern fehlgeschlagen")
     try:
         polls = await raid.db.lesen("quick_polls", select="*", active="eq.true")
         aktive_ids = {p["id"] for p in polls}

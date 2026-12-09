@@ -324,6 +324,8 @@ export const de: Dictionary = {
       questionPlaceholder: "Frage, z. B. Wollen wir auf einem RP-PvP-Server spielen?",
       optionsPlaceholder: "Ja\nNein\nIst mir egal",
       optionsHint: "Eine Antwort pro Zeile, 2 bis 6 Antworten.",
+      channelLabel: "Discord-Kanal",
+      channelDefault: "Standardkanal",
       activateNow: "Sofort auf der Startseite zeigen",
       create: "Abstimmung anlegen",
       creating: "Legt an...",

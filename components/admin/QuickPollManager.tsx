@@ -9,7 +9,7 @@ import {
 } from "@/app/kurzabstimmung/actions";
 import { formatVotes } from "@/lib/i18n/format";
 import type { Dictionary } from "@/lib/i18n/types";
-import type { QuickPollResult } from "@/lib/types";
+import type { DiscordChannel, QuickPollResult } from "@/lib/types";
 
 const inputClass =
   "rounded-lg border border-gold/30 bg-panel px-3 py-2 text-parchment focus:border-gold focus:outline-none";
@@ -18,9 +18,11 @@ const inputClass =
 // ein-/ausblenden (aktiv) und löschen. Ergebnisse sieht man hier immer.
 export default function QuickPollManager({
   polls,
+  channels,
   dict,
 }: {
   polls: QuickPollResult[];
+  channels: DiscordChannel[];
   dict: Dictionary;
 }) {
   const [isPending, startTransition] = useTransition();
@@ -120,6 +122,17 @@ export default function QuickPollManager({
           />
           <p className="mt-1 text-xs text-slate-500">{t.optionsHint}</p>
         </div>
+        <label className="flex flex-col gap-1 text-sm text-parchment">
+          {t.channelLabel}
+          <select name="target_channel_id" defaultValue="" className={inputClass}>
+            <option value="">{t.channelDefault}</option>
+            {channels.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="flex items-center gap-2 text-sm text-parchment">
           <input type="checkbox" name="active" defaultChecked className="accent-gold" />
           {t.activateNow}

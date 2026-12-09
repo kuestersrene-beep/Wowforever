@@ -317,6 +317,8 @@ export interface Dictionary {
       questionPlaceholder: string;
       optionsPlaceholder: string;
       optionsHint: string;
+      channelLabel: string;
+      channelDefault: string;
       activateNow: string;
       create: string;
       creating: string;

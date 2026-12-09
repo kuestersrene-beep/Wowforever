@@ -323,6 +323,8 @@ export const en: Dictionary = {
       questionPlaceholder: "Question, e.g. Shall we play on an RP-PvP realm?",
       optionsPlaceholder: "Yes\nNo\nDon't mind",
       optionsHint: "One answer per line, 2 to 6 answers.",
+      channelLabel: "Discord channel",
+      channelDefault: "Default channel",
       activateNow: "Show on homepage right away",
       create: "Create poll",
       creating: "Creating...",

@@ -140,9 +140,12 @@ einladen (z. B. per privater Nachricht außerhalb Discords). Wo diese Nachricht 
 Läuft alle 30 Sekunden (teilt sich die Datenbank-Verbindung mit `raid.py`). Jede aktive
 Kurzabstimmung der Website (Admin-Dashboard → Kurzabstimmungen, z. B. "Wann raiden wir diese
 Woche?") bekommt eine eigene, sich selbst aktualisierende Nachricht mit einem Button je
-Antwortoption, standardmäßig in `🌐│gilden-app` oder im Kanal aus `KURZABSTIMMUNG_KANAL_ID`. Ein
-Klick zählt als dieselbe Stimme wie auf der Website (`quick_poll_votes`) – das Ergebnis ist
-überall gleich. Es können mehrere Abstimmungen gleichzeitig laufen, jede mit eigener Nachricht.
+Antwortoption. Den Zielkanal wählt man beim Anlegen direkt im Admin-Dashboard aus einer
+Kanal-Liste aus (der Bot hält `discord_channels` dafür aktuell) – ohne Auswahl landet die
+Nachricht im Kanal aus `KURZABSTIMMUNG_KANAL_ID`, sonst standardmäßig in `🌐│gilden-app`. Ändert
+man den Kanal nachträglich, zieht die Nachricht automatisch um. Ein Klick zählt als dieselbe
+Stimme wie auf der Website (`quick_poll_votes`) – das Ergebnis ist überall gleich. Es können
+mehrere Abstimmungen gleichzeitig laufen, jede mit eigener Nachricht.
 
 Abstimmen per Button kann nur, wer schon mindestens einmal die Umfrage auf der Website ausgefüllt
 hat (der Bot muss die zugehörige Website-ID kennen) – alle anderen bekommt eine kurze, nur für sie

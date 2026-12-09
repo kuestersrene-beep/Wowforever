@@ -80,6 +80,8 @@ export async function createQuickPoll(formData: FormData) {
     )
   );
   const active = formData.get("active") === "on";
+  // Leer = Standardkanal (siehe discord-setup/kurzabstimmung.py).
+  const targetChannelId = String(formData.get("target_channel_id") ?? "").trim() || null;
 
   if (
     question.length < 3 ||
@@ -94,7 +96,7 @@ export async function createQuickPoll(formData: FormData) {
   const adminSupabase = createAdminClient();
   const { data: poll, error } = await adminSupabase
     .from("quick_polls")
-    .insert({ question, active })
+    .insert({ question, active, target_channel_id: targetChannelId })
     .select("id")
     .single<{ id: string }>();
 

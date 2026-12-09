@@ -819,6 +819,34 @@ create trigger set_updated_at_quick_poll_votes
 alter table public.quick_polls add column if not exists discord_channel_id text;
 alter table public.quick_polls add column if not exists discord_message_id text;
 
+-- Vom Admin-Dashboard gesetzt: in welchem Discord-Kanal diese
+-- Abstimmung erscheinen soll (Auswahl aus discord_channels, siehe
+-- unten). Leer = Standardkanal (KURZABSTIMMUNG_KANAL_ID aus .env, sonst
+-- 🌐│gilden-app).
+alter table public.quick_polls add column if not exists target_channel_id text;
+
+-- ============================================================
+-- Liste der Discord-Textkanäle (discord-setup/kurzabstimmung.py hält sie
+-- aktuell), damit das Admin-Dashboard einen Kanal per Name statt per
+-- roher ID auswählen lässt. Keine Policies: lesen/schreiben nur über
+-- den service_role Key.
+-- ============================================================
+
+create table if not exists public.discord_channels (
+  id text primary key,
+  name text not null,
+  position int not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.discord_channels enable row level security;
+
+drop trigger if exists set_updated_at_discord_channels on public.discord_channels;
+create trigger set_updated_at_discord_channels
+  before update on public.discord_channels
+  for each row
+  execute function public.set_updated_at();
+
 -- ============================================================
 -- Discord-Ränge der Mitglieder (discord-setup/rollensync.py). Der Bot
 -- schreibt regelmäßig, welche Rang-Rollen (Gildenmeister, Offizier, ...)

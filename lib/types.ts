@@ -237,3 +237,12 @@ export interface GuildDraftVoteAdminRow {
   display_name: string;
   first_name: string | null;
 }
+
+// Ein Discord-Textkanal (discord_channels, vom Bot gepflegt - siehe
+// discord-setup/kurzabstimmung.py). Nur fürs Admin-Dashboard, damit
+// dort ein Kanal per Name statt per roher ID ausgewählt werden kann.
+export interface DiscordChannel {
+  id: string;
+  name: string;
+  position: number;
+}
