@@ -13,7 +13,7 @@ Einschränkung wie bei Direktnachrichten, siehe einladung.py).
 
 Zielkanal pro Abstimmung: was Admins im Website-Dashboard auswählen (quick_polls.target_channel_id,
 Auswahl aus discord_channels - diese Liste hält dieser Bot selbst aktuell), sonst
-KURZABSTIMMUNG_KANAL_ID aus .env, sonst 🌐│gilden-app. Ändert sich der Zielkanal nachträglich,
+KURZABSTIMMUNG_KANAL_ID aus .env, sonst 📢│ankündigungen. Ändert sich der Zielkanal nachträglich,
 zieht die Nachricht um (alte wird gelöscht, neue im neuen Kanal gepostet).
 
 Nutzt dieselbe Datenbank-Verbindung wie raid.py (SUPABASE_* in .env), daher muss raid.einrichten()
@@ -30,7 +30,7 @@ from discord.ext import tasks
 
 import raid
 
-GILDEN_APP_KANAL = "🌐│gilden-app"
+GILDEN_APP_KANAL = "📢│ankündigungen"
 INTERVALL_SEKUNDEN = 30
 AKZENTFARBE = 0xC9A227
 

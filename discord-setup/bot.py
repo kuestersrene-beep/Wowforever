@@ -4,7 +4,7 @@
 - Bewerbungen als Tickets: Button -> Formular -> privater Kanal für Bewerber und Offiziere,
   beim Schließen landet ein Protokoll in bewerbungen-intern.
 - Raid-Anmeldung gemeinsam mit der Gilden-Website (siehe raid.py).
-- Fraktions-Entscheidung von der Website live in #gilden-app (siehe fraktion.py).
+- Fraktions-Entscheidung von der Website live in #ankündigungen (siehe fraktion.py).
 - Protokoll aller Änderungen im Kanal mod-log (siehe modlog.py).
 - Klassen-/Spielrollen von der Website setzen, Ränge an die Website melden (siehe rollensync.py).
 - Willkommens-Nachricht per DM an neue Mitglieder bis zum Release (siehe willkommen.py).

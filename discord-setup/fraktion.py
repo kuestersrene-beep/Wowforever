@@ -5,7 +5,7 @@ Zwei Nachrichten, die sich bei jeder Änderung selbst bearbeiten (spätestens na
 - Öffentlich: welche Gildenentwürfe (siehe Website → Fraktionen) zur Wahl stehen bzw. welcher
   aktiviert wurde (Admin klickt auf der Website "Aufheben"). Solange offen nur versiegelte Balken
   und die Gesamtzahl der Stimmen, damit niemand beeinflusst wird; nach der Entscheidung das
-  enthüllte Ergebnis. Zielkanal: FRAKTION_KANAL_ID aus .env, sonst 🌐│gilden-app.
+  enthüllte Ergebnis. Zielkanal: FRAKTION_KANAL_ID aus .env, sonst 📢│ankündigungen.
 - Nur Offiziere: der Stimmenstand je Entwurf aus guild_draft_votes, live wie auf der Website im
   Admin-Bereich. Zielkanal: FRAKTION_STIMMEN_KANAL_ID aus .env, sonst 🛡️│offiziers-chat.
 
@@ -30,7 +30,7 @@ import raid
 
 OFFIZIER_ROLLEN = ("Offizier", "Gildenmeister")
 
-GILDEN_APP_KANAL = "🌐│gilden-app"
+GILDEN_APP_KANAL = "📢│ankündigungen"
 OFFIZIERS_KANAL = "🛡️│offiziers-chat"
 INTERVALL_SEKUNDEN = 60
 AKZENTFARBE = 0x8BE04E

@@ -43,10 +43,10 @@ SITE_URL=https://deine-id.duckdns.org
 RELEASE_DATUM=2026-11-05
 # Optional: Zielkanal für die Fraktions-Entscheidung (Kanal-ID, Rechtsklick auf den Kanal ->
 # "ID kopieren" - braucht den Entwicklermodus unter Discord-Einstellungen -> Erweitert).
-# Ohne diese Angabe wird standardmäßig in 🌐│gilden-app gepostet.
+# Ohne diese Angabe wird standardmäßig in 📢│ankündigungen gepostet.
 FRAKTION_KANAL_ID=1563978707381653504
 # Optional: Zielkanal für Kurzabstimmungen per Discord-Button. Ohne diese Angabe
-# standardmäßig ebenfalls in 🌐│gilden-app.
+# standardmäßig ebenfalls in 📢│ankündigungen.
 KURZABSTIMMUNG_KANAL_ID=1563978707381653504
 EOF
 docker compose up -d --build discord-bot
@@ -102,7 +102,7 @@ Die Rolle **Class-Leader** (unter Raidleiter) sieht zusätzlich `🎓│class-le
 Läuft alle 60 Sekunden (teilt sich die Datenbank-Verbindung mit `raid.py`, braucht also
 dieselben `SUPABASE_*`-Werte). Postet, welche Fraktion auf der Website (Startseite →
 Fraktionen) zur Wahl steht, in den Kanal aus `FRAKTION_KANAL_ID` (z. B. ein öffentlicher
-Ankündigungskanal) – ohne diese Angabe standardmäßig in `🌐│gilden-app`. Die Nachricht wird bei
+Ankündigungskanal) – ohne diese Angabe standardmäßig in `📢│ankündigungen`. Die Nachricht wird bei
 jeder Änderung **bearbeitet**, nicht neu gepostet:
 
 - Solange noch niemand auf „Aufheben" geklickt hat: beide Entwürfe mit Name, Tagline und
@@ -142,7 +142,7 @@ Kurzabstimmung der Website (Admin-Dashboard → Kurzabstimmungen, z. B. "Wann ra
 Woche?") bekommt eine eigene, sich selbst aktualisierende Nachricht mit einem Button je
 Antwortoption. Den Zielkanal wählt man beim Anlegen direkt im Admin-Dashboard aus einer
 Kanal-Liste aus (der Bot hält `discord_channels` dafür aktuell) – ohne Auswahl landet die
-Nachricht im Kanal aus `KURZABSTIMMUNG_KANAL_ID`, sonst standardmäßig in `🌐│gilden-app`. Ändert
+Nachricht im Kanal aus `KURZABSTIMMUNG_KANAL_ID`, sonst standardmäßig in `📢│ankündigungen`. Ändert
 man den Kanal nachträglich, zieht die Nachricht automatisch um. Ein Klick zählt als dieselbe
 Stimme wie auf der Website (`quick_poll_votes`) – das Ergebnis ist überall gleich. Es können
 mehrere Abstimmungen gleichzeitig laufen, jede mit eigener Nachricht.
