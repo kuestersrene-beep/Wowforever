@@ -100,6 +100,7 @@ export interface Character {
   name: string;
   class: string;
   role: Role;
+  spec: string | null;
   level: number;
   is_main: boolean;
   // Automatisch aus der Umfrage angelegt, Name noch nicht von der Person bestätigt
@@ -145,6 +146,7 @@ export interface EventSignupRow {
   character_name: string;
   class: string | null;
   role: Role | null;
+  spec: string | null;
   level: number;
   discord_id: string;
   display_name: string;

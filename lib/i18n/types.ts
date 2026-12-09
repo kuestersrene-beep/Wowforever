@@ -218,6 +218,8 @@ export interface Dictionary {
     nameLabel: string;
     classLabel: string;
     roleLabel: string;
+    specLabel: string;
+    specNone: string;
     mainLabel: string;
     mainBadge: string;
     autoBadge: string;

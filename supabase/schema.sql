@@ -287,6 +287,10 @@ create table if not exists public.characters (
   updated_at timestamptz not null default now()
 );
 
+-- Spezialisierung (z. B. "Schutz", "Heilig") - optional, damit bereits
+-- angelegte Charaktere gültig bleiben (siehe lib/constants.ts CLASS_SPECS).
+alter table public.characters add column if not exists spec text;
+
 -- Höchstens ein Main pro Person.
 create unique index if not exists characters_one_main_per_user
   on public.characters (user_id) where is_main;
@@ -499,6 +503,7 @@ create view public.event_signups_overview as
     c.name as character_name,
     c.class,
     c.role,
+    c.spec,
     c.level,
     c.discord_id,
     c.display_name,
@@ -520,6 +525,7 @@ create view public.event_signups_overview as
     d.display_name as character_name,
     d.class,
     d.role,
+    null::text as spec,
     1 as level,
     d.discord_id,
     d.display_name,

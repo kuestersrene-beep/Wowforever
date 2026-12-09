@@ -22,6 +22,21 @@ export const WOW_CLASSES = [
   "Druide",
 ] as const;
 
+// Spezialisierungen je Klasse, gruppiert nach Rolle (Classic-Talentbäume).
+// Ermöglicht in CharacterManager eine Spec-Auswahl, die sich nach Klasse
+// UND Rolle richtet - z. B. zeigt Druide+Tank nur "Wächter".
+export const CLASS_SPECS: Record<string, Partial<Record<Role, readonly string[]>>> = {
+  Krieger: { tank: ["Schutz"], dd: ["Waffen", "Furor"] },
+  Paladin: { tank: ["Schutz"], heiler: ["Heilig"], dd: ["Vergeltung"] },
+  Jäger: { dd: ["Treffsicherheit", "Überleben", "Tierherrschaft"] },
+  Schurke: { dd: ["Meucheln", "Kampf", "Täuschung"] },
+  Priester: { heiler: ["Heilig", "Disziplin"], dd: ["Schatten"] },
+  Schamane: { heiler: ["Wiederherstellung"], dd: ["Elementar", "Verstärkung"] },
+  Magier: { dd: ["Arkan", "Feuer", "Frost"] },
+  Hexenmeister: { dd: ["Gebrechen", "Dämonologie", "Zerstörung"] },
+  Druide: { tank: ["Wächter"], heiler: ["Wiederherstellung"], dd: ["Gleichgewicht", "Wildheit"] },
+};
+
 export const CLASS_PRIORITY_COUNT = 3;
 
 // Final entschieden: alle spielen Horde auf einem PvP-Reich. Die Umfrage

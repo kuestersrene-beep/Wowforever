@@ -225,6 +225,8 @@ export const de: Dictionary = {
     nameLabel: "Name",
     classLabel: "Klasse",
     roleLabel: "Rolle",
+    specLabel: "Spezialisierung",
+    specNone: "Keine Spezialisierung für diese Rolle",
     mainLabel: "Das ist mein Main",
     mainBadge: "Main",
     autoBadge: "automatisch angelegt",

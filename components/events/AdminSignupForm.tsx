@@ -52,8 +52,8 @@ export default function AdminSignupForm({
           >
             {characters.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.display_name} – {c.name} ({dict.labels.class[c.class] ?? c.class}/
-                {dict.labels.role[c.role]})
+                {c.display_name} – {c.name} ({dict.labels.class[c.class] ?? c.class}
+                {c.spec ? ` ${c.spec}` : ""}/{dict.labels.role[c.role]})
               </option>
             ))}
           </select>

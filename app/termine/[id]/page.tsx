@@ -195,7 +195,9 @@ function SignupGroup({
                 <span className="font-medium text-parchment">{s.character_name}</span>
                 <span className="text-xs text-slate-400">
                   {[
-                    s.class ? (dict.labels.class[s.class] ?? s.class) : null,
+                    s.class
+                      ? (dict.labels.class[s.class] ?? s.class) + (s.spec ? ` (${s.spec})` : "")
+                      : null,
                     s.role ? dict.labels.role[s.role] : null,
                   ]
                     .filter(Boolean)
