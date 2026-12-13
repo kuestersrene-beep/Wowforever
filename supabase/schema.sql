@@ -287,6 +287,10 @@ create table if not exists public.characters (
   updated_at timestamptz not null default now()
 );
 
+-- Spezialisierung (z. B. "Schutz", "Heilig") - optional, damit bereits
+-- angelegte Charaktere gültig bleiben (siehe lib/constants.ts CLASS_SPECS).
+alter table public.characters add column if not exists spec text;
+
 -- Höchstens ein Main pro Person.
 create unique index if not exists characters_one_main_per_user
   on public.characters (user_id) where is_main;
@@ -499,6 +503,7 @@ create view public.event_signups_overview as
     c.name as character_name,
     c.class,
     c.role,
+    c.spec,
     c.level,
     c.discord_id,
     c.display_name,
@@ -520,6 +525,7 @@ create view public.event_signups_overview as
     d.display_name as character_name,
     d.class,
     d.role,
+    null::text as spec,
     1 as level,
     d.discord_id,
     d.display_name,
@@ -809,6 +815,41 @@ create policy "delete own quick poll vote"
 drop trigger if exists set_updated_at_quick_poll_votes on public.quick_poll_votes;
 create trigger set_updated_at_quick_poll_votes
   before update on public.quick_poll_votes
+  for each row
+  execute function public.set_updated_at();
+
+-- Vom Discord-Bot gepflegt (discord-setup/kurzabstimmung.py): wo die
+-- Kurzabstimmung als Nachricht mit Abstimm-Buttons im Discord steht -
+-- bearbeitet dieselbe Nachricht bei jeder Änderung statt neue zu posten,
+-- genau wie bei den Raidterminen (events.discord_channel_id/-message_id).
+alter table public.quick_polls add column if not exists discord_channel_id text;
+alter table public.quick_polls add column if not exists discord_message_id text;
+
+-- Vom Admin-Dashboard gesetzt: in welchem Discord-Kanal diese
+-- Abstimmung erscheinen soll (Auswahl aus discord_channels, siehe
+-- unten). Leer = Standardkanal (KURZABSTIMMUNG_KANAL_ID aus .env, sonst
+-- 🌐│gilden-app).
+alter table public.quick_polls add column if not exists target_channel_id text;
+
+-- ============================================================
+-- Liste der Discord-Textkanäle (discord-setup/kurzabstimmung.py hält sie
+-- aktuell), damit das Admin-Dashboard einen Kanal per Name statt per
+-- roher ID auswählen lässt. Keine Policies: lesen/schreiben nur über
+-- den service_role Key.
+-- ============================================================
+
+create table if not exists public.discord_channels (
+  id text primary key,
+  name text not null,
+  position int not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.discord_channels enable row level security;
+
+drop trigger if exists set_updated_at_discord_channels on public.discord_channels;
+create trigger set_updated_at_discord_channels
+  before update on public.discord_channels
   for each row
   execute function public.set_updated_at();
 

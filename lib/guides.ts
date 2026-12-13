@@ -28,6 +28,14 @@ export const GUIDES: Guide[] = [
     updated: "2026-10-31",
   },
   {
+    slug: "barrow-deeps",
+    title: "Barrow Deeps",
+    topic: "Dungeon-Guide",
+    description:
+      "Die ersten fünf von acht Bossen kompakt: Tank-Zuweisungen, Kernmechaniken und Taktiken für den Einstieg über Winterquell.",
+    updated: "2026-12-12",
+  },
+  {
     slug: "zweitaccount",
     title: "Der Zweitaccount",
     topic: "Zweitaccount",

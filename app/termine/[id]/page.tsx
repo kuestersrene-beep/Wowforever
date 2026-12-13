@@ -9,6 +9,7 @@ import { formatEventDate, formatRoleCounts, formatSignedUp } from "@/lib/i18n/fo
 import { ROLES } from "@/lib/constants";
 import { summarizeSignups } from "@/lib/events";
 import SignupForm from "@/components/events/SignupForm";
+import AdminSignupForm from "@/components/events/AdminSignupForm";
 import RosterButtons from "@/components/events/RosterButtons";
 import EventAdminActions from "@/components/events/EventAdminActions";
 import EventEditToggle from "@/components/events/EventEditToggle";
@@ -43,7 +44,7 @@ export default async function TerminDetailPage({
     notFound();
   }
 
-  const [{ data: signupRows }, { data: myCharacters }] = await Promise.all([
+  const [{ data: signupRows }, { data: myCharacters }, { data: allCharacters }] = await Promise.all([
     supabase
       .from("event_signups_overview")
       .select("*")
@@ -57,6 +58,17 @@ export default async function TerminDetailPage({
       .order("is_main", { ascending: false })
       .order("name", { ascending: true })
       .returns<Character[]>(),
+    // Für die Admin-Kaderplanung (AdminSignupForm) - nur geladen, wenn
+    // wirklich gebraucht, da das alle Charaktere der Gilde sind.
+    admin
+      ? supabase
+          .from("characters")
+          .select("*")
+          .order("display_name", { ascending: true })
+          .order("is_main", { ascending: false })
+          .order("name", { ascending: true })
+          .returns<Character[]>()
+      : Promise.resolve({ data: null }),
   ]);
 
   const signups = signupRows ?? [];
@@ -147,6 +159,8 @@ export default async function TerminDetailPage({
         <SignupGroup title={dict.events.declinedTitle} rows={declined} admin={false} dict={dict} />
       </div>
 
+      {admin && <AdminSignupForm eventId={event.id} characters={allCharacters ?? []} />}
+
       {admin && (
         <EventAdminActions eventId={event.id} isSeries={!!event.series_id} />
       )}
@@ -181,7 +195,9 @@ function SignupGroup({
                 <span className="font-medium text-parchment">{s.character_name}</span>
                 <span className="text-xs text-slate-400">
                   {[
-                    s.class ? (dict.labels.class[s.class] ?? s.class) : null,
+                    s.class
+                      ? (dict.labels.class[s.class] ?? s.class) + (s.spec ? ` (${s.spec})` : "")
+                      : null,
                     s.role ? dict.labels.role[s.role] : null,
                   ]
                     .filter(Boolean)

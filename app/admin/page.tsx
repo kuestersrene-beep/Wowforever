@@ -18,7 +18,7 @@ import LogoSettings from "@/components/admin/LogoSettings";
 import QuickPollManager from "@/components/admin/QuickPollManager";
 import { loadQuickPolls } from "@/lib/quickPolls";
 import { getSiteSettings } from "@/lib/siteSettings";
-import type { DownloadItem } from "@/lib/types";
+import type { DiscordChannel, DownloadItem } from "@/lib/types";
 
 // Ab so vielen Tagen als Hatchling steht jemand als "bereit zur Beförderung" da (wie im Bot:
 // HATCHLING_TAGE in discord-setup/rollensync.py)
@@ -232,6 +232,15 @@ export default async function AdminPage() {
       <p className="-mt-6 text-sm text-slate-400">{dict.quickPoll.admin.hint}</p>
       <QuickPollManager
         polls={await loadQuickPolls(adminSupabase, user.id, false)}
+        channels={
+          (
+            await adminSupabase
+              .from("discord_channels")
+              .select("id, name, position")
+              .order("position", { ascending: true })
+              .returns<DiscordChannel[]>()
+          ).data ?? []
+        }
         dict={dict}
       />
 

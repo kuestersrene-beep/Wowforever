@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { setRosterSlot } from "@/app/termine/actions";
+import { adminRemoveSignup, setRosterSlot } from "@/app/termine/actions";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import type { RosterSlot } from "@/lib/types";
 
@@ -27,6 +27,14 @@ export default function RosterButtons({
   const set = (next: RosterSlot | null) => {
     startTransition(async () => {
       await setRosterSlot(eventId, { userId, discordId }, next);
+      router.refresh();
+    });
+  };
+
+  const remove = () => {
+    if (!userId || !confirm(dict.events.admin.removeSignupConfirm)) return;
+    startTransition(async () => {
+      await adminRemoveSignup(eventId, userId);
       router.refresh();
     });
   };
@@ -64,6 +72,16 @@ export default function RosterButtons({
           className={`${buttonClass} border-slate-600 text-slate-400 hover:bg-slate-700/40`}
         >
           {dict.events.admin.reset}
+        </button>
+      )}
+      {userId && (
+        <button
+          type="button"
+          onClick={remove}
+          disabled={isPending}
+          className={`${buttonClass} border-red-600/60 text-red-400 hover:bg-red-600/20`}
+        >
+          {dict.events.admin.removeSignup}
         </button>
       )}
     </div>

@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteCharacter, saveCharacter } from "@/app/charaktere/actions";
-import { ROLES, WOW_CLASSES } from "@/lib/constants";
+import { CLASS_SPECS, ROLES, WOW_CLASSES } from "@/lib/constants";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
 import type { Character, Role } from "@/lib/types";
 
@@ -45,8 +45,15 @@ export default function CharacterManager({
     name: "",
     class: prefill?.class ?? "",
     role: prefill?.role ?? "",
+    spec: null,
     is_main: characters.length === 0,
   };
+
+  // Class/Rolle als State verfolgen (zusätzlich zu defaultValue/defaultChecked),
+  // damit sich die Spec-Auswahl live danach richtet.
+  const [cls, setCls] = useState(defaults.class);
+  const [role, setRole] = useState(defaults.role);
+  const specOptions: readonly string[] = CLASS_SPECS[cls]?.[role as Role] ?? [];
 
   return (
     <div className="flex flex-col gap-4">
@@ -63,8 +70,8 @@ export default function CharacterManager({
                 )}
               </p>
               <p className="text-xs text-slate-400">
-                {dict.labels.class[c.class] ?? c.class} ·{" "}
-                {dict.labels.role[c.role]}
+                {dict.labels.class[c.class] ?? c.class}
+                {c.spec && ` (${c.spec})`} · {dict.labels.role[c.role]}
               </p>
               {c.auto_created && (
                 <p className="mt-1 text-xs text-amber-soft">
@@ -135,6 +142,7 @@ export default function CharacterManager({
               name="class"
               required
               defaultValue={defaults.class}
+              onChange={(e) => setCls(e.target.value)}
               className={inputClass}
             >
               <option value="" disabled>
@@ -163,12 +171,33 @@ export default function CharacterManager({
                 value={role}
                 required
                 defaultChecked={defaults.role === role}
+                onChange={() => setRole(role)}
                 className="accent-gold"
               />
               {dict.labels.role[role]}
             </label>
           ))}
         </fieldset>
+        <label className="flex flex-col gap-1 text-xs text-slate-400 sm:max-w-xs">
+          {dict.characters.specLabel}
+          <select
+            key={`${cls}-${role}`}
+            name="spec"
+            required={specOptions.length > 0}
+            disabled={specOptions.length === 0}
+            defaultValue={defaults.spec ?? ""}
+            className={inputClass}
+          >
+            <option value="" disabled={specOptions.length > 0}>
+              {specOptions.length > 0 ? dict.survey.pleaseChoose : dict.characters.specNone}
+            </option>
+            {specOptions.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="flex items-center gap-2 text-sm text-parchment">
           <input
             type="checkbox"

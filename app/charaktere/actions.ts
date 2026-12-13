@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getAvatarUrl, getDiscordId, getDisplayName } from "@/lib/admin";
-import { ROLES, WOW_CLASSES } from "@/lib/constants";
+import { CLASS_SPECS, ROLES, WOW_CLASSES } from "@/lib/constants";
 import type { Role } from "@/lib/types";
 
 const VALID_CLASSES = new Set<string>(WOW_CLASSES);
@@ -29,9 +29,20 @@ export async function saveCharacter(formData: FormData) {
   const charClass = String(formData.get("class") ?? "");
   const role = String(formData.get("role") ?? "");
   const isMain = formData.get("is_main") === "on";
+  const spec = String(formData.get("spec") ?? "").trim() || null;
 
   if (name.length < 2 || !VALID_CLASSES.has(charClass) || !VALID_ROLES.has(role)) {
     throw new Error("Bitte Name, Klasse und Rolle angeben.");
+  }
+
+  // Nur eine Spec, die zu dieser Klasse+Rolle passt (siehe CLASS_SPECS) -
+  // bei Kombinationen ohne Spezialisierung bleibt das Feld leer.
+  const validSpecs: readonly string[] = CLASS_SPECS[charClass]?.[role as Role] ?? [];
+  if (validSpecs.length > 0 && (!spec || !validSpecs.includes(spec))) {
+    throw new Error("Bitte eine passende Spezialisierung wählen.");
+  }
+  if (validSpecs.length === 0 && spec) {
+    throw new Error("Für diese Klasse/Rolle gibt es keine Spezialisierung.");
   }
 
   // Es darf nur einen Main pro Person geben (Unique-Index in
@@ -55,6 +66,7 @@ export async function saveCharacter(formData: FormData) {
     name,
     class: charClass,
     role: role as Role,
+    spec,
     is_main: isMain,
     // Einmal selbst gespeichert = Name geprüft, auch bei automatisch angelegten Charakteren
     auto_created: false,
