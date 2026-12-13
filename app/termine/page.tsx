@@ -9,6 +9,7 @@ import type { Dictionary, Locale } from "@/lib/i18n";
 import { formatEventDate, formatRoleCounts, formatSignedUp } from "@/lib/i18n/format";
 import { summarizeSignups, UPCOMING_GRACE_MS } from "@/lib/events";
 import EventForm from "@/components/events/EventForm";
+import { loadDiscordChannels } from "@/lib/discordChannels";
 import type { EventSignupRow, GuildEvent } from "@/lib/types";
 
 export default async function TerminePage() {
@@ -62,7 +63,7 @@ export default async function TerminePage() {
         className="rounded-lg border border-gold/30 bg-gold/5 px-4 py-2 text-sm text-parchment/90"
       />
 
-      {admin && <EventForm />}
+      {admin && <EventForm channels={await loadDiscordChannels()} />}
 
       <section className="flex flex-col gap-3">
         <h2 className="font-heading text-lg text-gold-light">{dict.events.upcoming}</h2>

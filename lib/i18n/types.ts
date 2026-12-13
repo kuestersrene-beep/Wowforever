@@ -284,6 +284,9 @@ export interface Dictionary {
       edit: string;
       editTitle: string;
       editHint: string;
+      channelLabel: string;
+      channelDefault: string;
+      channelHint: string;
       saveChanges: string;
       saving: string;
       confirm: string;

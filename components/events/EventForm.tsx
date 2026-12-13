@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createEvent, updateEvent } from "@/app/termine/actions";
 import { INSTANCES, MAX_REPEAT_WEEKS } from "@/lib/constants";
 import { useI18n } from "@/lib/i18n/LocaleProvider";
-import type { GuildEvent } from "@/lib/types";
+import type { DiscordChannel, GuildEvent } from "@/lib/types";
 
 const inputClass =
   "rounded-lg border border-gold/30 bg-panel px-3 py-2 text-parchment focus:border-gold focus:outline-none";
@@ -26,9 +26,12 @@ function toLocalInputValue(iso: string): string {
 // passt die vorausgefüllte Uhrzeit zur Zeitzone des Browsers.
 export default function EventForm({
   event,
+  channels = [],
   onDone,
 }: {
   event?: GuildEvent;
+  // Discord-Textkanäle zur Auswahl (vom Bot gepflegt); leer = keine Auswahl.
+  channels?: DiscordChannel[];
   onDone?: () => void;
 }) {
   const { dict } = useI18n();
@@ -145,6 +148,25 @@ export default function EventForm({
       <p className="text-xs text-slate-500">
         {event ? dict.events.admin.editHint : dict.events.admin.repeatHint}
       </p>
+      {channels.length > 0 && (
+        <label className="flex flex-col gap-1 text-xs text-slate-400">
+          {dict.events.admin.channelLabel}
+          <select
+            name="target_channel_id"
+            defaultValue={event?.target_channel_id ?? ""}
+            className={inputClass}
+          >
+            <option value="">{dict.events.admin.channelDefault}</option>
+            {channels.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <span className="text-slate-500">{dict.events.admin.channelHint}</span>
+        </label>
+      )}
+      {event?.target_channel_id && <input type="hidden" name="had_channel" value="1" />}
       <textarea
         name="description"
         rows={2}

@@ -31,6 +31,12 @@ async function requireAdmin() {
   }
 }
 
+// Discord-Kanal aus dem Formular (ID aus discord_channels); leer = Raid-Kanal.
+function channelFrom(formData: FormData): string | null {
+  const id = String(formData.get("target_channel_id") ?? "").trim();
+  return /^\d{5,25}$/.test(id) ? id : null;
+}
+
 // ---------- Admin: Termine anlegen/löschen ----------
 
 export async function createEvent(formData: FormData) {
@@ -59,6 +65,7 @@ export async function createEvent(formData: FormData) {
 
   const repeatWeeks = startDates.length;
   const seriesId = repeatWeeks > 1 ? randomUUID() : null;
+  const targetChannelId = channelFrom(formData);
   const rows = startDates.map((startsAt) => ({
     series_id: seriesId,
     title,
@@ -66,6 +73,9 @@ export async function createEvent(formData: FormData) {
     description,
     starts_at: startsAt.toISOString(),
     max_size: maxSize,
+    // Nur mitschicken, wenn ein Kanal gewählt ist: so klappt das Anlegen
+    // auch, solange die Spalte in der Datenbank noch fehlt.
+    ...(targetChannelId ? { target_channel_id: targetChannelId } : {}),
   }));
 
   // service_role Key nötig, weil "events" für normale Nutzer:innen nur
@@ -107,6 +117,10 @@ export async function updateEvent(formData: FormData) {
     throw new Error("Titel und Beginn sind erforderlich.");
   }
 
+  const targetChannelId = channelFrom(formData);
+  // Ein vorher gewählter Kanal darf auch wieder geleert werden.
+  const hadChannel = formData.get("had_channel") === "1";
+
   const adminSupabase = createAdminClient();
   const { error } = await adminSupabase
     .from("events")
@@ -116,6 +130,7 @@ export async function updateEvent(formData: FormData) {
       description,
       starts_at: startsAt.toISOString(),
       max_size: maxSize,
+      ...(targetChannelId || hadChannel ? { target_channel_id: targetChannelId } : {}),
     })
     .eq("id", eventId);
 

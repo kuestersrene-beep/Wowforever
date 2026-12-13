@@ -447,6 +447,10 @@ alter table public.events add column if not exists discord_channel_id text;
 alter table public.events add column if not exists discord_message_id text;
 alter table public.events add column if not exists reminder_sent boolean not null default false;
 alter table public.events add column if not exists signups_closed boolean not null default false;
+-- Vom Admin beim Anlegen/Bearbeiten gewählt: in welchem Discord-Kanal der
+-- Termin erscheinen soll (Auswahl aus discord_channels), z. B. der
+-- PUG-Planer für Gruppen mit Spielern außerhalb der Gilde. Leer = Raid-Kanal.
+alter table public.events add column if not exists target_channel_id text;
 
 -- Anmeldungen von Leuten ohne Konto auf der Website (nur Discord). Wer
 -- auf der Website einen Charakter hat, landet stattdessen in

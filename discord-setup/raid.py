@@ -113,6 +113,18 @@ def raid_kanal():
     return discord.utils.get(bot.guild.text_channels, name=RAID_KANAL) if bot.guild else None
 
 
+def ziel_kanal(termin):
+    """Der auf der Website gewählte Kanal (events.target_channel_id, z. B. der PUG-Planer),
+    sonst der Raid-Kanal."""
+    kid = termin.get("target_channel_id")
+    if kid and str(kid).isdigit():
+        kanal = bot.get_channel(int(kid))
+        if isinstance(kanal, discord.TextChannel):
+            return kanal
+        log.warning("Kanal %s für %s nicht gefunden – nehme %s", kid, termin.get("title"), RAID_KANAL)
+    return raid_kanal()
+
+
 async def termin_laden(eid):
     zeilen = await db.lesen("events", id=f"eq.{eid}", select="*")
     return zeilen[0] if zeilen else None
@@ -191,7 +203,8 @@ def raid_ansicht(termin):
 
 def signatur(termin, anmeldungen):
     roh = json.dumps([
-        {k: termin.get(k) for k in ("title", "instance", "description", "starts_at", "max_size", "signups_closed")},
+        {k: termin.get(k) for k in ("title", "instance", "description", "starts_at", "max_size", "signups_closed",
+                                       "target_channel_id")},
         anmeldung_offen(termin),
         sorted((a["discord_id"], a["status"], a.get("role"), a.get("class"), a["character_name"],
                 a.get("roster_slot")) for a in anmeldungen),
@@ -200,19 +213,20 @@ def signatur(termin, anmeldungen):
 
 
 async def nachricht_aktualisieren(termin, erzwingen=False):
-    """Postet den Termin im Raid-Kanal bzw. bearbeitet die vorhandene Nachricht."""
+    """Postet den Termin im Zielkanal (siehe ziel_kanal) bzw. bearbeitet die vorhandene Nachricht."""
     anmeldungen = await anmeldungen_laden(termin["id"])
     sig = signatur(termin, anmeldungen)
     if not erzwingen and signaturen.get(termin["id"]) == sig and termin.get("discord_message_id"):
         return
     embed, ansicht = raid_embed(termin, anmeldungen), raid_ansicht(termin)
 
-    kanal = raid_kanal()
+    kanal = ziel_kanal(termin)
     if termin.get("discord_message_id") and termin.get("discord_channel_id"):
         alter_kanal = bot.get_channel(int(termin["discord_channel_id"]))
         alte_nachricht = alter_kanal.get_partial_message(int(termin["discord_message_id"])) if alter_kanal else None
-        # Steht die Nachricht noch im früheren Raid-Kanal, wird sie für kommende Termine in den
-        # aktuellen Kanal umgezogen (alte löschen, neu posten). Sonst nur bearbeiten.
+        # Steht die Nachricht in einem anderen Kanal als dem Zielkanal (früherer Raid-Kanal oder auf
+        # der Website umgestellt), wird sie für kommende Termine umgezogen (alte löschen, neu posten).
+        # Sonst nur bearbeiten.
         umziehen = (kanal and alter_kanal and alter_kanal.id != kanal.id
                     and jetzt() < zeit(termin["starts_at"]))
         if alte_nachricht and umziehen:
@@ -220,7 +234,7 @@ async def nachricht_aktualisieren(termin, erzwingen=False):
                 await alte_nachricht.delete()
             except discord.HTTPException:
                 pass
-            log.info("Raid %s nach %s umgezogen", termin["title"], RAID_KANAL)
+            log.info("Raid %s nach %s umgezogen", termin["title"], kanal.name)
         elif alte_nachricht:
             try:
                 await alte_nachricht.edit(embed=embed, view=ansicht)

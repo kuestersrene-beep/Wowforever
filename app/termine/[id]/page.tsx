@@ -13,6 +13,7 @@ import AdminSignupForm from "@/components/events/AdminSignupForm";
 import RosterButtons from "@/components/events/RosterButtons";
 import EventAdminActions from "@/components/events/EventAdminActions";
 import EventEditToggle from "@/components/events/EventEditToggle";
+import { loadDiscordChannels } from "@/lib/discordChannels";
 import type { Character, EventSignupRow, GuildEvent } from "@/lib/types";
 
 export default async function TerminDetailPage({
@@ -107,7 +108,13 @@ export default async function TerminDetailPage({
       </section>
 
       {/* key: nach dem Speichern mit den neuen Werten neu aufbauen. */}
-      {admin && <EventEditToggle key={JSON.stringify(event)} event={event} />}
+      {admin && (
+        <EventEditToggle
+          key={JSON.stringify(event)}
+          event={event}
+          channels={await loadDiscordChannels()}
+        />
+      )}
 
       <section className="panel flex flex-col gap-3 p-4">
         <h2 className="font-heading text-base text-gold-light">{dict.events.signupTitle}</h2>

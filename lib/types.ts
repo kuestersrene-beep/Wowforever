@@ -126,6 +126,8 @@ export interface GuildEvent {
   // Vom Discord-Bot gepflegt (discord-setup/raid.py).
   discord_channel_id?: string | null;
   discord_message_id?: string | null;
+  // Vom Admin gewählter Discord-Kanal (discord_channels.id); leer = Raid-Kanal.
+  target_channel_id?: string | null;
   reminder_sent?: boolean;
   signups_closed?: boolean;
 }
