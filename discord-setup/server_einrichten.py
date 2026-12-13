@@ -192,6 +192,12 @@ STRUKTUR = [
         {"name": "🗡️ Dungeon 2", "typ": "voice", "limit": 5},
         {"name": "💤 AFK", "typ": "voice", "afk": True},
     ]},
+    # Gruppen mit Leuten außerhalb der Gilde: ohne Rang sichtbar und nutzbar
+    {"name": "🎲 PUG", "sicht": "alle", "kanaele": [
+        {"name": "📋│pug-planer", "thema": "Gruppen mit Spielern außerhalb der Gilde planen: Was, wann, "
+                                         "welche Rollen fehlen noch?"},
+        {"name": "🎲 PUG-Gruppe", "typ": "voice"},
+    ]},
     {"name": "🛡️ OFFIZIERE", "sicht": "offizier", "kanaele": [
         {"name": "🛡️│offiziers-chat", "thema": "Interne Absprachen der Gildenleitung."},
         {"name": "📂│bewerbungen-intern", "thema": "Besprechung eingegangener Bewerbungen."},
