@@ -22,7 +22,7 @@ from pathlib import Path
 
 GILDENNAME = "Black Cocoon"   # leer lassen = Servername bleibt wie er ist
 # Server-Icon (leer lassen = Icon bleibt): Pfad relativ zu diesem Skript
-SERVER_ICON = "../public/images/factions/black-cocoon-icon-1024.png"
+SERVER_ICON = ""   # das Icon pflegt der Server-Owner selbst in Discord – nicht vom Skript setzen lassen
 AKZENTFARBE = 0x8BE04E   # Farbe der Info-Boxen (Giftgrün wie die Website)
 
 # Boost-Vorteile: werden nur gesetzt, wenn der Server die Stufe dafür hat (sonst übersprungen)
