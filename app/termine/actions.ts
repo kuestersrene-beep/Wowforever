@@ -37,6 +37,12 @@ function channelFrom(formData: FormData): string | null {
   return /^\d{5,25}$/.test(id) ? id : null;
 }
 
+// Ping beim ersten Discord-Post; alles andere = kein Ping.
+function pingFrom(formData: FormData): "here" | "everyone" | null {
+  const ping = String(formData.get("ping") ?? "");
+  return ping === "here" || ping === "everyone" ? ping : null;
+}
+
 // ---------- Admin: Termine anlegen/löschen ----------
 
 export async function createEvent(formData: FormData) {
@@ -66,7 +72,8 @@ export async function createEvent(formData: FormData) {
   const repeatWeeks = startDates.length;
   const seriesId = repeatWeeks > 1 ? randomUUID() : null;
   const targetChannelId = channelFrom(formData);
-  const rows = startDates.map((startsAt) => ({
+  const ping = pingFrom(formData);
+  const rows = startDates.map((startsAt, i) => ({
     series_id: seriesId,
     title,
     instance,
@@ -76,6 +83,8 @@ export async function createEvent(formData: FormData) {
     // Nur mitschicken, wenn ein Kanal gewählt ist: so klappt das Anlegen
     // auch, solange die Spalte in der Datenbank noch fehlt.
     ...(targetChannelId ? { target_channel_id: targetChannelId } : {}),
+    // Bei einer Serie nur der erste Termin, sonst pingt jede Woche einzeln.
+    ...(ping && i === 0 ? { ping } : {}),
   }));
 
   // service_role Key nötig, weil "events" für normale Nutzer:innen nur

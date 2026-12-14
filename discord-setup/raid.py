@@ -221,6 +221,8 @@ async def nachricht_aktualisieren(termin, erzwingen=False):
     embed, ansicht = raid_embed(termin, anmeldungen), raid_ansicht(termin)
 
     kanal = ziel_kanal(termin)
+    # Gepingt wird nur beim allerersten Posten, nicht beim Umziehen oder Neuposten.
+    erstmals = not termin.get("discord_message_id")
     if termin.get("discord_message_id") and termin.get("discord_channel_id"):
         alter_kanal = bot.get_channel(int(termin["discord_channel_id"]))
         alte_nachricht = alter_kanal.get_partial_message(int(termin["discord_message_id"])) if alter_kanal else None
@@ -246,7 +248,10 @@ async def nachricht_aktualisieren(termin, erzwingen=False):
     if not kanal:
         log.warning("Kanal %s nicht gefunden", RAID_KANAL)
         return
-    nachricht = await kanal.send(embed=embed, view=ansicht)
+    ping = termin.get("ping") if erstmals else None
+    nachricht = await kanal.send(
+        content=f"@{ping}" if ping in ("here", "everyone") else None, embed=embed, view=ansicht,
+        allowed_mentions=discord.AllowedMentions(everyone=bool(ping)))
     await db.aendern("events", {"discord_channel_id": str(kanal.id), "discord_message_id": str(nachricht.id)},
                      id=f"eq.{termin['id']}")
     termin["discord_channel_id"], termin["discord_message_id"] = str(kanal.id), str(nachricht.id)
@@ -432,9 +437,10 @@ class RaidFormular(discord.ui.Modal, title="Neuer Raid"):
     beschreibung = discord.ui.TextInput(label="Beschreibung (optional)", style=discord.TextStyle.paragraph,
                                         required=False, max_length=1000)
 
-    def __init__(self, wochen):
+    def __init__(self, wochen, ping=None):
         super().__init__()
         self.wochen = wochen
+        self.ping = ping
 
     async def on_submit(self, interaction: discord.Interaction):
         try:
@@ -454,6 +460,8 @@ class RaidFormular(discord.ui.Modal, title="Neuer Raid"):
             "series_id": serie, "title": self.titel.value.strip(), "instance": self.instanz.value.strip() or None,
             "description": self.beschreibung.value.strip() or None, "max_size": plaetze,
             "starts_at": (lokal + timedelta(weeks=i)).replace(tzinfo=ZONE).astimezone(timezone.utc).isoformat(),
+            # Bei Serien pingt nur der erste Termin
+            **({"ping": self.ping} if self.ping and i == 0 else {}),
         } for i in range(self.wochen)]
         termine = await db.einfuegen("events", zeilen)
         for termin in termine:
@@ -487,10 +495,14 @@ async def nur_raidleitung(interaction):
 
 
 @raid_befehle.command(name="neu", description="Neuen Raid-Termin anlegen und posten")
-@app_commands.describe(wochen="Wöchentlich wiederholen: Anzahl Wochen inkl. diesem Termin (1 = einmalig)")
-async def raid_neu(interaction: discord.Interaction, wochen: app_commands.Range[int, 1, 12] = 1):
+@app_commands.describe(wochen="Wöchentlich wiederholen: Anzahl Wochen inkl. diesem Termin (1 = einmalig)",
+                       ping="Beim Posten @here oder @everyone pingen")
+@app_commands.choices(ping=[app_commands.Choice(name="@here (wer online ist)", value="here"),
+                            app_commands.Choice(name="@everyone (alle)", value="everyone")])
+async def raid_neu(interaction: discord.Interaction, wochen: app_commands.Range[int, 1, 12] = 1,
+                   ping: app_commands.Choice[str] | None = None):
     if await nur_raidleitung(interaction):
-        await interaction.response.send_modal(RaidFormular(wochen))
+        await interaction.response.send_modal(RaidFormular(wochen, ping.value if ping else None))
 
 
 @raid_befehle.command(name="fehlende", description="Raider auflisten, die sich noch nicht gemeldet haben")

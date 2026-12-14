@@ -133,14 +133,14 @@ export default function EventForm({
           {!event && (
             <label className="flex flex-col gap-1 text-xs text-slate-400">
               {dict.events.admin.repeatLabel}
-              <input
-                type="number"
-                name="repeat_weeks"
-                min={1}
-                max={MAX_REPEAT_WEEKS}
-                defaultValue={1}
-                className={inputClass}
-              />
+              <select name="repeat_weeks" defaultValue="1" className={inputClass}>
+                <option value="1">{dict.events.admin.repeatOnce}</option>
+                {Array.from({ length: MAX_REPEAT_WEEKS - 1 }, (_, i) => i + 2).map((n) => (
+                  <option key={n} value={n}>
+                    {dict.events.admin.repeatWeekly.replace("{n}", String(n))}
+                  </option>
+                ))}
+              </select>
             </label>
           )}
         </div>
@@ -167,14 +167,29 @@ export default function EventForm({
         </label>
       )}
       {event?.target_channel_id && <input type="hidden" name="had_channel" value="1" />}
-      <textarea
-        name="description"
-        rows={2}
-        maxLength={1000}
-        placeholder={dict.events.admin.descriptionLabel}
-        defaultValue={event?.description ?? ""}
-        className={inputClass}
-      />
+      {/* Nur beim Anlegen: der Ping geht einmal mit dem ersten Post raus. */}
+      {!event && (
+        <label className="flex flex-col gap-1 text-xs text-slate-400">
+          {dict.events.admin.pingLabel}
+          <select name="ping" defaultValue="" className={inputClass}>
+            <option value="">{dict.events.admin.pingNone}</option>
+            <option value="here">@here</option>
+            <option value="everyone">@everyone</option>
+          </select>
+          <span className="text-slate-500">{dict.events.admin.pingHint}</span>
+        </label>
+      )}
+      <label className="flex flex-col gap-1 text-xs text-slate-400">
+        {dict.events.admin.descriptionLabel}
+        <textarea
+          name="description"
+          rows={4}
+          maxLength={1000}
+          defaultValue={event?.description ?? ""}
+          className={inputClass}
+        />
+        <span className="text-slate-500">{dict.events.admin.descriptionHint}</span>
+      </label>
       <div className="flex items-center gap-3">
         <button
           type="submit"

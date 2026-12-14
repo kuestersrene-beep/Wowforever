@@ -451,6 +451,9 @@ alter table public.events add column if not exists signups_closed boolean not nu
 -- Termin erscheinen soll (Auswahl aus discord_channels), z. B. der
 -- PUG-Planer für Gruppen mit Spielern außerhalb der Gilde. Leer = Raid-Kanal.
 alter table public.events add column if not exists target_channel_id text;
+-- Ping beim ersten Posten des Termins in Discord: 'here' oder 'everyone',
+-- leer = kein Ping. Bei Serien nur am ersten Termin gesetzt.
+alter table public.events add column if not exists ping text check (ping in ('here', 'everyone'));
 
 -- Anmeldungen von Leuten ohne Konto auf der Website (nur Discord). Wer
 -- auf der Website einen Charakter hat, landet stattdessen in

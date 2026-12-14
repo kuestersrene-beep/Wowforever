@@ -279,6 +279,9 @@ export interface Dictionary {
       maxSizeLabel: string;
       repeatLabel: string;
       repeatHint: string;
+      repeatOnce: string;
+      repeatWeekly: string;
+      descriptionHint: string;
       create: string;
       creating: string;
       edit: string;
@@ -287,6 +290,9 @@ export interface Dictionary {
       channelLabel: string;
       channelDefault: string;
       channelHint: string;
+      pingLabel: string;
+      pingNone: string;
+      pingHint: string;
       saveChanges: string;
       saving: string;
       confirm: string;

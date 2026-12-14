@@ -128,6 +128,8 @@ export interface GuildEvent {
   discord_message_id?: string | null;
   // Vom Admin gewählter Discord-Kanal (discord_channels.id); leer = Raid-Kanal.
   target_channel_id?: string | null;
+  // Ping beim ersten Discord-Post (@here/@everyone); leer = kein Ping.
+  ping?: "here" | "everyone" | null;
   reminder_sent?: boolean;
   signups_closed?: boolean;
 }
