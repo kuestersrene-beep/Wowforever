@@ -14,12 +14,14 @@ Braucht SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY in .env, sonst bleibt das Mod
 Optional: SITE_URL (Link zur Website), ZEITZONE (Standard Europe/Berlin).
 Im Developer Portal muss zusätzlich der "Server Members Intent" an sein (für /raid fehlende).
 """
+import base64
 import hashlib
 import json
 import logging
 import os
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import aiohttp
@@ -39,6 +41,35 @@ STANDARD_PLAETZE = 20
 
 # Klassen wie auf der Website (lib/constants.ts, WOW_CLASSES)
 KLASSEN = ["Krieger", "Paladin", "Jäger", "Schurke", "Priester", "Schamane", "Magier", "Hexenmeister", "Druide"]
+# Klassen-Icons (emojis/<name>.png); der Bot lädt sie als eigene App-Emojis hoch, siehe emojis_laden
+KLASSEN_ICONS = {
+    "Krieger": "wow_krieger", "Paladin": "wow_paladin", "Jäger": "wow_jaeger", "Schurke": "wow_schurke",
+    "Priester": "wow_priester", "Schamane": "wow_schamane", "Magier": "wow_magier",
+    "Hexenmeister": "wow_hexenmeister", "Druide": "wow_druide",
+}
+# Skillungen je Klasse und Rolle wie auf der Website (lib/constants.ts, CLASS_SPECS)
+SKILLUNGEN = {
+    "Krieger": {"tank": ["Schutz"], "dd": ["Waffen", "Furor"]},
+    "Paladin": {"tank": ["Schutz"], "heiler": ["Heilig"], "dd": ["Vergeltung"]},
+    "Jäger": {"dd": ["Treffsicherheit", "Überleben", "Tierherrschaft"]},
+    "Schurke": {"dd": ["Meucheln", "Kampf", "Täuschung"]},
+    "Priester": {"heiler": ["Heilig", "Disziplin"], "dd": ["Schatten"]},
+    "Schamane": {"heiler": ["Wiederherstellung"], "dd": ["Elementar", "Verstärkung"]},
+    "Magier": {"dd": ["Arkan", "Feuer", "Frost"]},
+    "Hexenmeister": {"dd": ["Gebrechen", "Dämonologie", "Zerstörung"]},
+    "Druide": {"tank": ["Wächter"], "heiler": ["Wiederherstellung"], "dd": ["Gleichgewicht", "Wildheit"]},
+}
+# Kurzformen für den Raid-Post, damit Name und Skillung in eine Zeile passen
+SKILLUNG_KURZ = {
+    "Vergeltung": "Vergelter", "Treffsicherheit": "MM", "Überleben": "SV", "Tierherrschaft": "BM",
+    "Disziplin": "Diszi", "Wiederherstellung": "Resto", "Elementar": "Ele", "Verstärkung": "Verstärker",
+    "Dämonologie": "Dämo", "Zerstörung": "Destro", "Gleichgewicht": "Eule", "Wildheit": "Feral",
+}
+# Nah- oder Fernkampf bei DDs. Druide und Schamane hängen von der Spezialisierung ab.
+FERNKAMPF_KLASSEN = {"Jäger", "Priester", "Magier", "Hexenmeister"}
+NAHKAMPF_KLASSEN = {"Krieger", "Paladin", "Schurke"}
+FERNKAMPF_SPECS = {"Gleichgewicht", "Elementar"}
+NAHKAMPF_SPECS = {"Wildheit", "Verstärkung"}
 ROLLEN = {"tank": ("🛡️", "Tank", "Tanks"), "heiler": ("💚", "Heiler", "Heiler"), "dd": ("⚔️", "DD", "DDs")}
 STATUS = {"dabei": "Dabei", "vorlaeufig": "Vorläufig", "abgemeldet": "Abgemeldet"}
 
@@ -140,25 +171,115 @@ def anmeldung_offen(termin):
 
 # ============================== DARSTELLUNG ==============================
 
-def zeile(a):
+klassen_emojis: dict[str, str] = {}     # Klasse -> "<:wow_krieger:123>", gefüllt von emojis_laden
+
+
+async def emojis_laden(client):
+    """Klassen-Icons als App-Emojis bereitstellen (gehören dem Bot, belegen keine Emoji-Plätze am Server).
+    Fehlende werden hochgeladen. Klappt das nicht, steht im Post stattdessen der Klassenname."""
+    pfad = "/applications/{application_id}/emojis"
+    try:
+        antwort = await client.http.request(discord.http.Route("GET", pfad, application_id=client.application_id))
+        vorhanden = {e["name"]: e["id"] for e in antwort["items"]}
+        for klasse, name in KLASSEN_ICONS.items():
+            if name not in vorhanden:
+                bild = base64.b64encode((Path(__file__).parent / "emojis" / f"{name}.png").read_bytes()).decode()
+                neu = await client.http.request(
+                    discord.http.Route("POST", pfad, application_id=client.application_id),
+                    json={"name": name, "image": f"data:image/png;base64,{bild}"})
+                vorhanden[name] = neu["id"]
+            klassen_emojis[klasse] = f"<:{name}:{vorhanden[name]}>"
+    except (discord.HTTPException, OSError):
+        log.exception("Klassen-Icons konnten nicht geladen werden")
+
+
+def skillungen(klasse, rolle):
+    return SKILLUNGEN.get(klasse, {}).get(rolle, [])
+
+
+def skillung(a):
+    """Gespeicherte Skillung; gibt es für Klasse und Rolle nur eine, dann diese."""
+    moeglich = skillungen(a.get("class"), a.get("role"))
+    if a.get("spec"):
+        return a["spec"]
+    return moeglich[0] if len(moeglich) == 1 else None
+
+
+def zeile(a, symbol):
+    """Ein Spieler in der Aufstellung: Symbol, Einteilung (falls vorhanden), Name, Skillung."""
     marke = {"bestaetigt": "✅ ", "bank": "🪑 "}.get(a.get("roster_slot"), "")
-    klasse = f" – {a['class']}" if a.get("class") else ""
-    return f"{marke}{a['character_name']}{klasse}"
+    spec = skillung(a)
+    return (f"{symbol} {marke}**{discord.utils.escape_markdown(a['character_name'])}**"
+            + (f" · {SKILLUNG_KURZ.get(spec, spec)}" if spec else "")).strip()
 
 
-def feldwert(zeilen, leer="–"):
-    text = "\n".join(zeilen) or leer
-    return text if len(text) <= 1024 else text[:1000] + "\n…"
+def mit_klasse(a):
+    """Spieler mit Klassen-Icon; ohne Icon mit ausgeschriebener Klasse."""
+    symbol = klassen_emojis.get(a.get("class"), "")
+    return zeile(a, symbol) + (f" ({a['class']})" if a.get("class") and not symbol else "")
+
+
+def feldwert(eintraege, trenner="\n"):
+    """Einträge verbinden, ohne das Discord-Limit von 1024 Zeichen je Feld zu reißen."""
+    text = ""
+    for i, eintrag in enumerate(eintraege):
+        neu = text + (trenner if text else "") + eintrag
+        if len(neu) > 1000:
+            return f"{text}{trenner}… +{len(eintraege) - i}"
+        text = neu
+    return text or "–"
+
+
+def spalten(bloecke):
+    """Blöcke in Lesereihenfolge auf zwei möglichst gleich hohe Spalten verteilen."""
+    hoehe = [b.count("\n") + 2 for b in bloecke]
+    schnitt = min(range(1, len(bloecke) + 1), key=lambda i: max(sum(hoehe[:i]), sum(hoehe[i:])))
+    return bloecke[:schnitt], bloecke[schnitt:]
+
+
+def kampfart(a):
+    klasse, spec = a.get("class"), skillung(a)
+    if klasse in FERNKAMPF_KLASSEN or spec in FERNKAMPF_SPECS:
+        return "Fern"
+    if klasse in NAHKAMPF_KLASSEN or spec in NAHKAMPF_SPECS:
+        return "Nah"
+    return None
+
+
+def aufstellung(dabei):
+    """Textblöcke der Aufstellung: Tanks für sich, alle anderen nach Klasse, Heiler zuerst."""
+    gruppen = []
+    tanks = [a for a in dabei if a.get("role") == "tank"]
+    if tanks:
+        gruppen.append(("🛡️", "Tanks", [mit_klasse(a) for a in tanks]))
+    for klasse in [*KLASSEN, None]:
+        spieler = [a for a in dabei if a.get("role") != "tank"
+                   and (a.get("class") if a.get("class") in KLASSEN else None) == klasse]
+        if spieler:
+            spieler.sort(key=lambda a: a.get("role") != "heiler")
+            gruppen.append((klassen_emojis.get(klasse, ""), klasse or "Ohne Klasse",
+                            [zeile(a, ROLLEN[a["role"]][0] if a.get("role") in ROLLEN else "▫️") for a in spieler]))
+    return [feldwert([f"{symbol} __{name}__ ({len(zeilen)})".strip(), *zeilen]) for symbol, name, zeilen in gruppen]
 
 
 def raid_embed(termin, anmeldungen, abgesagt=False):
     start = int(zeit(termin["starts_at"]).timestamp())
     offen = anmeldung_offen(termin) and not abgesagt
+    dabei = [a for a in anmeldungen if a["status"] == "dabei"]
+    vorlaeufig = [a for a in anmeldungen if a["status"] == "vorlaeufig"]
+    abgemeldet = [a for a in anmeldungen if a["status"] == "abgemeldet"]
+
     teile = [f"🗓️ <t:{start}:F> · <t:{start}:R>"]
     if termin.get("instance"):
         teile.append(f"📍 {termin['instance']}")
     if termin.get("description"):
         teile.append("\n" + termin["description"][:1500])
+    if not abgesagt:
+        zahl = {rolle: sum(a.get("role") == rolle for a in dabei) for rolle in ROLLEN}
+        arten = [kampfart(a) for a in dabei if a.get("role") == "dd"]
+        verteilung = ", ".join(f"{arten.count(art)} {art}" for art in ("Nah", "Fern") if art in arten)
+        teile.append(f"\n👥 **{len(dabei)}/{termin['max_size']} dabei**  ·  🛡️ {zahl['tank']}  ·  💚 {zahl['heiler']}  ·  "
+                     f"⚔️ {zahl['dd']}" + (f" ({verteilung})" if verteilung else ""))
     embed = discord.Embed(
         title=("❌ ABGESAGT – " if abgesagt else "") + termin["title"],
         description="\n".join(teile),
@@ -167,27 +288,42 @@ def raid_embed(termin, anmeldungen, abgesagt=False):
     if SITE_URL and not abgesagt:
         embed.url = f"{SITE_URL}/termine/{termin['id']}"
 
-    dabei = [a for a in anmeldungen if a["status"] == "dabei"]
-    for rolle, (emoji, _einzahl, mehrzahl) in ROLLEN.items():
-        in_rolle = [a for a in dabei if a.get("role") == rolle]
-        embed.add_field(name=f"{emoji} {mehrzahl} ({len(in_rolle)})",
-                        value=feldwert([zeile(a) for a in in_rolle]), inline=True)
-    vorlaeufig = [a for a in anmeldungen if a["status"] == "vorlaeufig"]
-    abgemeldet = [a for a in anmeldungen if a["status"] == "abgemeldet"]
+    # Zwei Spalten mit mehreren Blöcken je Feld: breit genug für Name und Skillung. Passt eine Spalte
+    # nicht in ein Feld (1024 Zeichen), kommt ein weiteres Spaltenpaar darunter.
+    stapel = [aufstellung(dabei)]
+    paar = 0
+    while stapel:
+        bloecke = stapel.pop(0)
+        if not bloecke:
+            continue
+        links, rechts = ("\n\n".join(teil) for teil in spalten(bloecke))
+        if max(len(links), len(rechts)) > 1024:
+            mitte = len(bloecke) // 2
+            stapel[:0] = [bloecke[:mitte], bloecke[mitte:]]
+            continue
+        if paar:
+            embed.add_field(name="\u200b", value="\u200b", inline=False)
+        embed.add_field(name="\u200b", value=links)
+        embed.add_field(name="\u200b", value=rechts or "\u200b")
+        paar += 1
+
     if vorlaeufig:
         embed.add_field(name=f"❔ Vorläufig ({len(vorlaeufig)})",
-                        value=feldwert([zeile(a) for a in vorlaeufig]), inline=False)
+                        value=feldwert([mit_klasse(a) for a in vorlaeufig], ", "), inline=False)
     if abgemeldet:
         embed.add_field(name=f"✖️ Abgemeldet ({len(abgemeldet)})",
-                        value=feldwert([", ".join(a["character_name"] for a in abgemeldet)]), inline=False)
+                        value=feldwert([discord.utils.escape_markdown(a["character_name"]) for a in abgemeldet], ", "),
+                        inline=False)
 
     if abgesagt:
         fuss = "Dieser Termin wurde abgesagt."
     elif offen:
-        fuss = f"{len(dabei)}/{termin['max_size']} dabei · Klick unten auf deine Rolle, um dich anzumelden"
+        fuss = "Klick unten auf deine Rolle, um dich anzumelden"
     else:
-        fuss = f"{len(dabei)}/{termin['max_size']} dabei · Anmeldung geschlossen"
-    embed.set_footer(text=fuss + ("  ·  ✅ bestätigt  🪑 Bank" if not abgesagt else ""))
+        fuss = "Anmeldung geschlossen"
+    if any(a.get("roster_slot") for a in dabei):
+        fuss += "  ·  ✅ bestätigt  🪑 Bank"
+    embed.set_footer(text=fuss)
     return embed
 
 
@@ -206,8 +342,8 @@ def signatur(termin, anmeldungen):
         {k: termin.get(k) for k in ("title", "instance", "description", "starts_at", "max_size", "signups_closed",
                                        "target_channel_id")},
         anmeldung_offen(termin),
-        sorted((a["discord_id"], a["status"], a.get("role"), a.get("class"), a["character_name"],
-                a.get("roster_slot")) for a in anmeldungen),
+        sorted((a["discord_id"], a["status"], a.get("role"), a.get("class"), a.get("spec"),
+                a["character_name"], a.get("roster_slot")) for a in anmeldungen),
     ], sort_keys=True, default=str)
     return hashlib.sha1(roh.encode()).hexdigest()
 
@@ -274,7 +410,7 @@ async def als_abgesagt_markieren(termin):
 # ============================== ANMELDEN ==============================
 
 async def website_charaktere(discord_id):
-    return await db.lesen("characters", discord_id=f"eq.{discord_id}", select="id,user_id,name,class,role,is_main")
+    return await db.lesen("characters", discord_id=f"eq.{discord_id}", select="id,user_id,name,class,role,spec,is_main")
 
 
 def bester_charakter(charaktere, rolle=None):
@@ -294,19 +430,36 @@ async def website_anmelden(eid, charakter, status, discord_id):
     await db.loeschen("discord_event_signups", event_id=f"eq.{eid}", discord_id=f"eq.{discord_id}")
 
 
-async def discord_anmelden(eid, member, rolle, klasse, status, charaktere):
+async def discord_anmelden(eid, member, rolle, klasse, status, charaktere, **weitere):
     await db.einfuegen("discord_event_signups", {
         "event_id": eid, "discord_id": str(member.id), "display_name": member.display_name,
-        "avatar_url": member.display_avatar.url, "class": klasse, "role": rolle, "status": status,
+        "avatar_url": member.display_avatar.url, "class": klasse, "role": rolle, "status": status, **weitere,
     }, konflikt="event_id,discord_id")
     # Falls die Person über einen Website-Charakter angemeldet war: diese Anmeldung entfernen
     for user_id in {c["user_id"] for c in charaktere}:
         await db.loeschen("event_signups", event_id=f"eq.{eid}", user_id=f"eq.{user_id}")
 
 
-async def gespeicherte_klasse(discord_id):
-    zeilen = await db.lesen("discord_profiles", discord_id=f"eq.{discord_id}", select="class")
-    return zeilen[0]["class"] if zeilen else None
+async def gespeichertes_profil(discord_id):
+    zeilen = await db.lesen("discord_profiles", discord_id=f"eq.{discord_id}", select="*")
+    return zeilen[0] if zeilen else {}
+
+
+_spec_spalten = False
+
+
+async def spec_speicherbar():
+    """Gibt es die spec-Spalten für reine Discord-Anmeldungen schon (supabase/schema.sql)?
+    Ohne sie läuft die Anmeldung wie bisher, nur ohne Frage nach der Skillung."""
+    global _spec_spalten
+    if not _spec_spalten:
+        try:
+            for tabelle in ("discord_profiles", "discord_event_signups"):
+                await db.lesen(tabelle, select="spec", limit="1")
+            _spec_spalten = True
+        except RuntimeError:
+            log.warning("Spalte spec fehlt in Supabase – Skillung für Discord-Anmeldungen ist aus.")
+    return _spec_spalten
 
 
 async def anmelden(interaction: discord.Interaction, eid: str, aktion: str, klasse: str | None = None):
@@ -320,18 +473,30 @@ async def anmelden(interaction: discord.Interaction, eid: str, aktion: str, klas
     member, did = interaction.user, str(interaction.user.id)
     charaktere = await website_charaktere(did)
     bisher = await vorhandene_anmeldung(eid, did)
+    frage = None        # Auswahlmenü, falls die Skillung noch fehlt
 
     if aktion in ROLLEN:
         charakter = bester_charakter(charaktere, aktion)
         if charakter:
             await website_anmelden(eid, charakter, "dabei", did)
             text = f"✅ Angemeldet als **{charakter['name']}** ({charakter['class']}, {ROLLEN[aktion][1]})."
+            if not skillung(charakter) and skillungen(charakter["class"], aktion):
+                frage = SkillungsAuswahl(eid, charakter["class"], aktion, charakter["id"])
         else:
-            klasse = klasse or await gespeicherte_klasse(did)
+            profil = await gespeichertes_profil(did)
+            klasse = klasse or profil.get("class")
             if not klasse:
                 return await interaction.followup.send("Welche Klasse spielst du? (Nur beim ersten Mal)",
                                                        view=KlassenAuswahl(eid, aktion), ephemeral=True)
-            await discord_anmelden(eid, member, aktion, klasse, "dabei", charaktere)
+            weitere = {}
+            if await spec_speicherbar():
+                moeglich = skillungen(klasse, aktion)
+                spec = profil.get("spec") if profil.get("spec") in moeglich else (
+                    moeglich[0] if len(moeglich) == 1 else None)
+                weitere["spec"] = spec
+                if moeglich and not spec:
+                    frage = SkillungsAuswahl(eid, klasse, aktion)
+            await discord_anmelden(eid, member, aktion, klasse, "dabei", charaktere, **weitere)
             text = f"✅ Angemeldet als **{ROLLEN[aktion][1]}** ({klasse})."
             if charaktere:
                 text += f"\nHinweis: Auf der Website hast du keinen Charakter mit der Rolle {ROLLEN[aktion][1]}."
@@ -347,18 +512,48 @@ async def anmelden(interaction: discord.Interaction, eid: str, aktion: str, klas
         elif bester_charakter(charaktere):
             await website_anmelden(eid, bester_charakter(charaktere), status, did)
         elif status == "abgemeldet":
-            await discord_anmelden(eid, member, None, await gespeicherte_klasse(did), status, charaktere)
+            await discord_anmelden(eid, member, None, (await gespeichertes_profil(did)).get("class"), status,
+                                   charaktere)
         else:
             return await interaction.followup.send("Klick zuerst auf deine Rolle (Tank, Heiler oder DD), "
                                                    "dann auf Vorläufig.", ephemeral=True)
         text = "❔ Du bist als **vorläufig** eingetragen." if status == "vorlaeufig" else "✖️ Du bist **abgemeldet**."
 
-    else:  # Klasse ändern
-        return await interaction.followup.send("Welche Klasse spielst du?", view=KlassenAuswahl(eid, None),
-                                               ephemeral=True)
+    else:
+        return await klasse_aendern(interaction, eid, bisher, charaktere)
 
     await nachricht_aktualisieren(termin, erzwingen=True)
-    await interaction.followup.send(text, ephemeral=True)
+    if frage:
+        await interaction.followup.send(text + "\nWelche Skillung spielst du?", view=frage, ephemeral=True)
+    else:
+        await interaction.followup.send(text, ephemeral=True)
+
+
+async def klasse_aendern(interaction, eid, bisher, charaktere):
+    """Button „Klasse & Skillung“: beim Website-Charakter nur die Skillung, sonst Klasse und Skillung."""
+    if bisher and bisher["source"] == "web":
+        charakter = next((c for c in charaktere if c["id"] == bisher["character_id"]), None)
+        if charakter:
+            rolle = ROLLEN[charakter["role"]][1]
+            kopf = f"Du bist mit **{charakter['name']}** ({charakter['class']}, {rolle}) angemeldet."
+            if len(skillungen(charakter["class"], charakter["role"])) < 2:
+                return await interaction.followup.send(
+                    f"{kopf}\nAls {rolle} gibt es für diese Klasse nur eine Skillung. Für eine andere Rolle klick am "
+                    "Raid auf Tank, Heiler oder DD. Die Klasse des Charakters änderst du auf der Website.",
+                    ephemeral=True)
+            return await interaction.followup.send(
+                f"{kopf}\nWelche Skillung spielst du? Sie wird auch auf der Website geändert.",
+                view=SkillungsAuswahl(eid, charakter["class"], charakter["role"], charakter["id"], charakter["spec"]),
+                ephemeral=True)
+    profil = await gespeichertes_profil(str(interaction.user.id))
+    klasse = (bisher or {}).get("class") or profil.get("class")
+    if klasse in KLASSEN and await spec_speicherbar():
+        ansicht = SkillungsAuswahl(eid, klasse, None, aktuell=(bisher or {}).get("spec") or profil.get("spec"))
+        ansicht.add_item(KlassenAuswahl(eid, None).children[0])
+        return await interaction.followup.send(
+            f"Deine Klasse ist **{klasse}**. Wähl deine Skillung – oder unten eine andere Klasse.",
+            view=ansicht, ephemeral=True)
+    await interaction.followup.send("Welche Klasse spielst du?", view=KlassenAuswahl(eid, None), ephemeral=True)
 
 
 class RaidKnopf(discord.ui.DynamicItem[discord.ui.Button],
@@ -372,7 +567,7 @@ class RaidKnopf(discord.ui.DynamicItem[discord.ui.Button],
         "dd": ("DD", "⚔️", discord.ButtonStyle.danger, 0),
         "vorlaeufig": ("Vorläufig", "❔", discord.ButtonStyle.secondary, 1),
         "ab": ("Abmelden", "✖️", discord.ButtonStyle.secondary, 1),
-        "klasse": ("Klasse ändern", "🔄", discord.ButtonStyle.secondary, 1),
+        "klasse": ("Klasse & Skillung", "🔄", discord.ButtonStyle.secondary, 1),
     }
 
     def __init__(self, aktion, eid):
@@ -409,7 +604,10 @@ class KlassenAuswahl(discord.ui.View):
     async def gewaehlt(self, interaction: discord.Interaction):
         klasse = interaction.data["values"][0]
         await interaction.response.defer(ephemeral=True, thinking=True)
-        await db.einfuegen("discord_profiles", {"discord_id": str(interaction.user.id), "class": klasse},
+        mit_spec = await spec_speicherbar()
+        # Neue Klasse: die alte Skillung passt nicht mehr
+        leer = {"spec": None} if mit_spec else {}
+        await db.einfuegen("discord_profiles", {"discord_id": str(interaction.user.id), "class": klasse, **leer},
                            konflikt="discord_id")
         if self.rolle:
             await anmelden(interaction, self.eid, self.rolle, klasse)
@@ -417,14 +615,52 @@ class KlassenAuswahl(discord.ui.View):
         # Nur Klasse geändert: eine bestehende Discord-Anmeldung übernimmt die neue Klasse
         bisher = await vorhandene_anmeldung(self.eid, str(interaction.user.id))
         if bisher and bisher["source"] == "discord":
-            await db.aendern("discord_event_signups", {"class": klasse},
+            await db.aendern("discord_event_signups", {"class": klasse, **leer},
                              event_id=f"eq.{self.eid}", discord_id=f"eq.{interaction.user.id}")
             termin = await termin_laden(self.eid)
             if termin:
                 await nachricht_aktualisieren(termin, erzwingen=True)
         hinweis = ("" if not bisher or bisher["source"] == "discord" else
                    "\nDu bist mit einem Website-Charakter angemeldet – dessen Klasse änderst du auf der Website.")
-        await interaction.followup.send(f"🔄 Klasse gespeichert: **{klasse}**.{hinweis}", ephemeral=True)
+        text = f"🔄 Klasse gespeichert: **{klasse}**.{hinweis}"
+        if mit_spec and not hinweis:
+            return await interaction.followup.send(f"{text}\nWelche Skillung spielst du?",
+                                                   view=SkillungsAuswahl(self.eid, klasse, None), ephemeral=True)
+        await interaction.followup.send(text, ephemeral=True)
+
+
+class SkillungsAuswahl(discord.ui.View):
+    """Ephemere Wahl der Skillung. Mit charakter_id wird der Website-Charakter geändert, sonst das
+    Discord-Profil und die Anmeldung. Ohne rolle stehen alle Skillungen der Klasse zur Wahl; die
+    Anmeldung wechselt dann zur Rolle der gewählten Skillung."""
+
+    def __init__(self, eid, klasse, rolle, charakter_id=None, aktuell=None):
+        super().__init__(timeout=180)
+        self.eid, self.klasse, self.charakter_id = eid, klasse, charakter_id
+        auswahl = discord.ui.Select(placeholder="Skillung wählen", options=[
+            discord.SelectOption(label=spec, value=f"{r}:{spec}", emoji=ROLLEN[r][0], description=ROLLEN[r][1],
+                                 default=spec == aktuell)
+            for r, specs in SKILLUNGEN[klasse].items() if rolle in (None, r) for spec in specs])
+        auswahl.callback = self.gewaehlt
+        self.add_item(auswahl)
+
+    async def gewaehlt(self, interaction: discord.Interaction):
+        rolle, spec = interaction.data["values"][0].split(":", 1)
+        did = str(interaction.user.id)
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        if self.charakter_id:
+            await db.aendern("characters", {"spec": spec}, id=f"eq.{self.charakter_id}", discord_id=f"eq.{did}")
+        else:
+            await db.einfuegen("discord_profiles", {"discord_id": did, "class": self.klasse, "spec": spec},
+                               konflikt="discord_id")
+        termin = await termin_laden(self.eid)
+        if termin and anmeldung_offen(termin):
+            if not self.charakter_id:
+                await db.aendern("discord_event_signups", {"class": self.klasse, "spec": spec, "role": rolle},
+                                 event_id=f"eq.{self.eid}", discord_id=f"eq.{did}")
+            await nachricht_aktualisieren(termin, erzwingen=True)
+        await interaction.followup.send(f"🔄 Gespeichert: **{self.klasse} · {spec}** ({ROLLEN[rolle][1]}).",
+                                        ephemeral=True)
 
 
 # ============================== /raid-BEFEHLE ==============================
@@ -645,5 +881,7 @@ async def starten(client: discord.Client):
     # Nur auf diesem Server registrieren (erscheint sofort, nicht erst nach bis zu einer Stunde)
     client.tree.copy_global_to(guild=client.guild)
     await client.tree.sync(guild=client.guild)
+    if not klassen_emojis:
+        await emojis_laden(client)
     if not abgleichen.is_running():
         abgleichen.start()

@@ -491,6 +491,10 @@ create table if not exists public.discord_profiles (
   updated_at timestamptz not null default now()
 );
 
+-- Skillung (z. B. "Heilig"), im Discord wählbar; Werte wie characters.spec.
+alter table public.discord_profiles add column if not exists spec text;
+alter table public.discord_event_signups add column if not exists spec text;
+
 alter table public.discord_profiles enable row level security;
 -- Keine Policies: nur service_role.
 
@@ -532,7 +536,7 @@ create view public.event_signups_overview as
     d.display_name as character_name,
     d.class,
     d.role,
-    null::text as spec,
+    d.spec,
     1 as level,
     d.discord_id,
     d.display_name,

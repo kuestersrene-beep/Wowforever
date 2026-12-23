@@ -69,10 +69,12 @@ Anmeldungen. Voraussetzung: `supabase/schema.sql` ist eingespielt und `SUPABASE_
 | 🛡️ Tank · 💚 Heiler · ⚔️ DD | Anmelden bzw. Rolle wechseln. Wer auf der Website einen Charakter mit dieser Rolle hat, wird mit ihm angemeldet (Main bevorzugt); alle anderen wählen beim ersten Mal ihre Klasse. |
 | ❔ Vorläufig | Bestehende Anmeldung auf „vorläufig“ setzen |
 | ✖️ Abmelden | Absagen – geht auch ohne vorherige Anmeldung |
-| 🔄 Klasse ändern | Die im Discord gespeicherte Klasse ändern |
+| 🔄 Klasse & Skillung | Klasse und Skillung ändern. Wer mit einem Website-Charakter angemeldet ist, ändert hier dessen Skillung (gilt auch auf der Website). |
 
-Die Nachricht zeigt Tanks, Heiler und DDs mit Klasse, ✅ bestätigt / 🪑 Bank (aus der Aufstellung auf der
-Website), Vorläufige, Abgemeldete und „12/20 dabei“. Zur Startzeit schließt die Anmeldung automatisch,
+Die Nachricht zeigt oben Datum, Beginn und die Zahlen je Rolle, darunter die Tanks und alle anderen nach
+Klasse (💚 heilt, ⚔️ macht Schaden) mit ihrer Skillung, ✅ bestätigt / 🪑 Bank (aus der Aufstellung auf der Website), Vorläufige und
+Abgemeldete. Die Klassen-Icons aus `emojis/` (WoW-Klassen-Icons, © Blizzard Entertainment) lädt der Bot
+beim ersten Start selbst als App-Emojis hoch. Zur Startzeit schließt die Anmeldung automatisch,
 60 Minuten vorher erinnert der Bot alle Angemeldeten.
 
 **Für Raidleiter, Offiziere und Gildenmeister:**
